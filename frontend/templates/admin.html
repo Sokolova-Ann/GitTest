@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель | СмотримВместе</title>
+    <style>
+        :root { --primary: #C8A2C8; --bg: #f4f4f9; --text: #333; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); padding: 30px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h1 { color: var(--primary); margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+        .panel { background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #eee; }
+        .panel h2 { font-size: 1.2rem; margin-bottom: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+        .btn { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+        .btn-outline { background: transparent; border: 1px solid #ccc; margin-bottom: 10px; }
+        .list-item { background: #fff; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #ddd; }
+        .list-item button { color: #C8A2C8; background: none; border: none; font-weight: bold; cursor: pointer; font-size: 1.2rem; }
+        .hidden { display: none !important; }
+    .room-actions {display:flex;gap:8px;flex-wrap:wrap;} .room-actions .btn {width:auto;margin:0;font-size:.85rem;color:#333;border:1px solid #ccc;padding:8px;} .room-row {display:grid;gap:8px;overflow-wrap:anywhere;} .panel-wide {grid-column:1/-1;} @media(max-width:750px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1>Админ-панель</h1>
+        <p>Панель управления контентом и пользователями.</p>
+
+        <div id="auth-block">
+            <div class="form-group" style="max-width: 400px; margin-top: 20px;">
+                <label>Введите секретный код администратора:</label>
+                <input type="password" id="admin-token" class="form-control" placeholder="admin" style="margin-top: 10px; margin-bottom: 10px;">
+                <button class="btn btn-primary" onclick="loginAdmin()">Войти</button>
+            </div>
+        </div>
+
+        <div id="admin-content" class="hidden">
+            <div class="grid">
+                <!-- Левая колонка: Управление фильмами -->
+                <div class="panel">
+                    <h2>🎬 Управление каталогом</h2>
+                    <button class="btn btn-primary" onclick="newFilm()">Добавить фильм</button><div id="films-list"></div>
+                    <form id="edit-film-form" class="hidden" style="margin-top: 18px;" onsubmit="saveFilm(event)">
+                        <h3 style="margin-bottom: 12px;">Редактирование фильма</h3>
+                        <input type="hidden" id="edit-film-id"><div class="form-group"><label>Описание</label><input class="form-control" id="edit-description"></div><div class="form-group"><label>Год выпуска</label><input class="form-control" id="edit-year"></div><div class="form-group"><label>Источник видео</label><select class="form-control" id="video-source"><option value="auto">Автоматически</option><option value="rutube">RUTUBE</option><option value="youtube">YouTube</option><option value="mp4">Прямая ссылка</option><option value="local">Локальное видео</option></select><label>Ссылка на видео</label><input class="form-control" id="edit-stream" placeholder="https://rutube.ru/video/…/"><button type="button" class="btn btn-outline" onclick="previewVideo()">Проверить видео</button><div id="video-preview" style="width:100%; aspect-ratio:16/9; display:none; background:#000"></div></div><div class="form-group"><label>Автор</label><input class="form-control" id="edit-author"></div><div class="form-group"><label>Лицензия</label><input class="form-control" id="edit-license"></div><div class="form-group"><label>Лицензия до</label><input type="date" id="edit-license-until" class="form-control"><label>Тарифы (через запятую)</label><input id="edit-plans" class="form-control" value="monthly,quarterly"></div>
+                        <div class="form-group"><label for="edit-title">Название</label><input class="form-control" id="edit-title" required maxlength="200"></div>
+                        <div class="form-group"><label for="edit-genre">Жанр</label><select class="form-control" id="edit-genre" required><option value="">Выберите жанр</option><option>Анимация</option><option>Фэнтези</option><option>Фантастика</option><option>Комедия</option><option>Драма</option><option>Триллер</option><option>Детектив</option><option>Боевик</option><option>Приключения</option><option>Мелодрама</option><option>Ужасы</option><option>Документальный</option><option>Мюзикл</option></select></div>
+                        <div class="form-group"><label for="edit-duration">Продолжительность (сек.)</label><input class="form-control" id="edit-duration" type="number" min="1" step="1" required></div>
+                        <div class="form-group"><label for="edit-rating">Рейтинг (0–10)</label><input class="form-control" id="edit-rating" type="number" min="0" max="10" step="any" required></div>
+                        <div class="form-group"><label for="edit-poster">Ссылка на постер</label><input class="form-control" id="edit-poster" type="url"></div>
+                        <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+                        <button class="btn btn-outline" type="button" onclick="cancelEdit()" style="margin-top: 8px;">Отмена</button>
+                    </form>
+                </div>
+
+                <!-- Правая колонка: Пользователи -->
+                <div class="panel">
+                    <h2>👥 Пользователи</h2>
+                    <div id="users-list"></div><h2>Тестовые платежи</h2><button class="btn btn-outline" onclick="loadPayments()">Обновить</button><pre id="payments-list" style="white-space:pre-wrap"></pre><a href="http://127.0.0.1:8000/docs">Общий Swagger</a>
+                </div>
+                <section class="panel panel-wide"><h2>Комнаты просмотра</h2><button class="btn btn-outline" onclick="loadRooms()">Обновить список</button><div id="rooms-list"></div></section>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/players.js"></script>
+    <script>
+        const API = "http://127.0.0.1:8000";
+        let adminToken = localStorage.getItem('admin_token');
+
+        function loginAdmin() {
+            const token = document.getElementById('admin-token').value;
+            if (!token) return;
+            // Просто сохраняем, проверим при запросе
+            adminToken = token;
+            localStorage.setItem('admin_token', token);
+            checkAuthAndLoad();
+        }
+
+        async function checkAuthAndLoad() {
+            if (!adminToken) return;
+            
+            try {
+                const res = await fetch(`${API}/catalog/admin/users`, {
+                    headers: { 'X-Admin-Token': adminToken }
+                });
+                
+                if (res.ok) {
+                    document.getElementById('auth-block').classList.add('hidden');
+                    document.getElementById('admin-content').classList.remove('hidden');
+                    loadFilms();
+                    loadUsers();
+                    loadPayments();
+                    loadRooms();
+                } else {
+                    alert("Неверный токен администратора");
+                    localStorage.removeItem('admin_token');
+                    adminToken = null;
+                }
+            } catch(e) {
+                alert("Сервер недоступен. Убедитесь, что Gateway запущен.");
+            }
+        }
+
+        async function loadPayments(){loadPlansAdmin();const r=await fetch(`${API}/catalog/admin/payments`,{headers:{'X-Admin-Token':adminToken}});if(r.ok)document.getElementById('payments-list').textContent=(await r.json()).map(p=>`${p.user_id} | ${p.plan} | ${p.amount} ₽ | ${p.status}`).join('\n')||'Нет платежей';}
+        async function loadPlansAdmin(){let b=document.getElementById("admin-plans");if(!b){b=document.createElement("div");b.id="admin-plans";document.getElementById("payments-list").after(b);}b.replaceChildren();const r=await fetch(API+"/catalog/plans");for(const [code,p] of Object.entries(await r.json())){const btn=document.createElement("button");btn.textContent=`${code}: ${p.price} ₽ / ${p.days} дней — изменить`;btn.onclick=async()=>{const price=prompt("Цена",p.price),days=prompt("Дни",p.days);if(price!==null&&days!==null&&await adminRequest("/catalog/admin/plans/"+code,"PUT",{price:Number(price),days:Number(days)}))loadPlansAdmin();};b.append(btn);}}
+        async function loadRooms(){
+            const box=document.getElementById('rooms-list');box.textContent='Загрузка...';
+            try{const r=await fetch(`${API}/rooms/admin/rooms`,{headers:{'X-Admin-Token':adminToken}});if(!r.ok)throw Error('Не удалось получить комнаты');const rooms=await r.json();box.replaceChildren();if(!rooms.length)box.textContent='Нет комнат';
+            for(const room of rooms){const row=document.createElement('div');row.className='list-item room-row';const info=document.createElement('div');info.textContent=`Код: ${room.code} | Статус: ${room.status} | Участников: ${(room.members||[]).length} | Организатор: ${room.owner_id}`;row.append(info);const actions=document.createElement('div');actions.className='room-actions';row.append(actions);const id=room._id||room.id;
+            for(const [label,action] of [['Войти',()=>window.open('/room/'+encodeURIComponent(room.code)+'?admin=1','_blank','noopener')],['Чат и реакции',()=>moderateRoom(room.code)],['Закрыть',()=>changeRoom(id,false)],['Удалить',()=>changeRoom(id,true)]]){const b=document.createElement('button');b.className='btn btn-outline';b.textContent=label;b.onclick=action;b.disabled=room.status==='closed'&&label==='Закрыть';actions.append(b);}box.append(row);}
+            }catch(e){box.textContent=e.message;}
+        }
+        async function changeRoom(id,remove){if(!confirm(remove?'Удалить комнату, чат, реакции и голосования?':'Закрыть комнату?'))return;const r=await fetch(`${API}/rooms/admin/rooms/${encodeURIComponent(id)}${remove?'':'/close'}`,{method:remove?'DELETE':'POST',headers:{'X-Admin-Token':adminToken}});if(!r.ok){alert('Операция не выполнена');return;}loadRooms();}
+        let filmsCache = [];
+
+        async function loadFilms() {
+            try {
+                const res = await fetch(`${API}/catalog/films`);
+                if (!res.ok) throw new Error('Не удалось загрузить фильмы');
+                filmsCache = await res.json();
+                const list = document.getElementById('films-list');
+                list.replaceChildren();
+                filmsCache.forEach(f => {
+                    const item = document.createElement('div');
+                    item.className = 'list-item';
+                    const name = document.createElement('span');
+                    name.textContent = f.title + (f.code ? ` (${f.code})` : "");
+                    const actions = document.createElement('span');
+                    const edit = document.createElement('button');
+                    edit.textContent = '✏️';
+                    edit.title = 'Редактировать';
+                    edit.style.marginRight = '12px';
+                    edit.onclick = () => editFilm(f.id || f._id);
+                    const del = document.createElement('button');
+                    del.textContent = '🗑';
+                    del.title = 'Удалить';
+                    del.onclick = () => deleteFilm(f.id || f._id);
+                    actions.append(edit, del);
+                    item.append(name, actions);
+                    list.appendChild(item);
+                });
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        let previewPlayer=null;
+        function stopPreview(){previewPlayer?.remove();previewPlayer=null;const b=document.getElementById('video-preview');b.replaceChildren();b.style.display='none';}
+        function selectedSource(){const src=CinemaPlayers.source(document.getElementById('edit-stream').value);const kind=document.getElementById('video-source').value;if(kind!=='auto'&&kind!==src.kind)throw Error('Ссылка не соответствует выбранному источнику');return src;}
+        function previewVideo(){stopPreview();try{const src=selectedSource();const b=document.getElementById('video-preview');b.style.display='block';previewPlayer=CinemaPlayers.create(b,src,()=>{},m=>{b.title=m;alert(m);});b.querySelector('iframe,video').style.cssText='width:100%;height:100%;border:0';}catch(e){alert(e.message);}}
+        function newFilm() { stopPreview();
+            document.getElementById('edit-film-form').reset();
+            document.getElementById('edit-film-id').value = '';
+            document.getElementById('edit-film-form').classList.remove('hidden');
+        }
+        function editFilm(filmId) { stopPreview(); document.getElementById("video-source").value="auto";
+            const film = filmsCache.find(f => (f.id || f._id) === filmId);
+            if (!film) return alert('Фильм не найден');
+            document.getElementById('edit-film-id').value = filmId;
+            document.getElementById('edit-title').value = film.title;
+            const genreSelect=document.getElementById('edit-genre');if(!Array.from(genreSelect.options).some(o=>o.value===film.genre))genreSelect.add(new Option(film.genre,film.genre));genreSelect.value=film.genre;
+            document.getElementById('edit-duration').value = film.duration_sec;
+            document.getElementById('edit-rating').value = film.rating;
+            document.getElementById('edit-poster').value = film.poster_url || '';
+            document.getElementById('edit-description').value = film.description || '';
+            document.getElementById('edit-year').value = film.release_year || '';
+            document.getElementById('edit-stream').value = film.stream_url || '';
+            document.getElementById('edit-author').value = film.author || '';
+            document.getElementById('edit-license').value = film.license || '';document.getElementById('edit-license-until').value=film.license_until||'';document.getElementById('edit-plans').value=(film.allowed_plans||['monthly','quarterly']).join(',');
+            document.getElementById('edit-film-form').classList.remove('hidden');
+        }
+
+        function cancelEdit() { stopPreview();
+            document.getElementById('edit-film-form').classList.add('hidden');
+            document.getElementById('edit-film-form').reset();
+        }
+
+        async function saveFilm(event) {
+            event.preventDefault();
+            if(document.getElementById("edit-stream").value.trim()){try{selectedSource();}catch(e){alert(e.message);return;}}
+            const filmId = document.getElementById('edit-film-id').value;
+            const data = {
+                title: document.getElementById('edit-title').value.trim(),
+                genre: document.getElementById('edit-genre').value.trim(),
+                duration_sec: Number(document.getElementById('edit-duration').value),
+                rating: Number(document.getElementById('edit-rating').value),
+                poster_url: document.getElementById('edit-poster').value.trim() || null,
+                description: document.getElementById('edit-description').value, release_year: Number(document.getElementById('edit-year').value)||null, stream_url: document.getElementById('edit-stream').value.trim()||null, author: document.getElementById('edit-author').value, license: document.getElementById('edit-license').value, license_until:document.getElementById('edit-license-until').value||null,allowed_plans:document.getElementById('edit-plans').value.split(',').map(x=>x.trim()).filter(Boolean)
+            };
+            try {
+                const res = await fetch(filmId ? `${API}/catalog/admin/films/${encodeURIComponent(filmId)}` : `${API}/catalog/films`, {
+                    method: filmId ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) {
+                    const error = await res.json().catch(() => ({}));
+                    throw new Error(typeof error.detail === 'string' ? error.detail : 'Не удалось сохранить фильм');
+                }
+                cancelEdit();
+                await loadFilms();
+                alert('Изменения сохранены');
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        async function deleteFilm(filmId) {
+            if (!confirm("Удалить фильм?")) return;
+            const res = await fetch(`${API}/catalog/admin/films/${filmId}`, {
+                method: 'DELETE',
+                headers: { 'X-Admin-Token': adminToken }
+            });
+            if (res.ok) loadFilms();
+            else alert("Ошибка удаления");
+        }
+
+        async function loadUsers() {
+            const res = await fetch(`${API}/catalog/admin/users`, {
+                headers: { 'X-Admin-Token': adminToken }
+            });
+            const users = await res.json();
+            const box=document.getElementById('users-list');box.replaceChildren();
+            for(const u of users){const row=document.createElement('div');row.className='list-item';const label=document.createElement('span');label.textContent=(u.username||u.email)+' | '+(u.display_name||'');row.append(label);
+            for(const [name,fn] of [['Выдать подписку',()=>giveSub(u.id)],['Изменить',()=>editUser(u)],['Удалить',()=>deleteUser(u)]]){const b=document.createElement('button');b.textContent=name;b.onclick=fn;row.append(b);}box.append(row);}
+
+        }
+
+        async function adminRequest(path,method,body){const r=await fetch(API+path,{method,headers:{'X-Admin-Token':adminToken,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){alert(JSON.stringify(await r.json()));return false;}return true;}
+        async function editUser(u){const name=prompt('Имя пользователя',u.display_name||'');if(name===null)return;const avatar=prompt('Ссылка на аватар',u.avatar_url||'');if(avatar===null)return;if(await adminRequest('/catalog/admin/users/'+encodeURIComponent(u.username),'PUT',{display_name:name,avatar_url:avatar}))loadUsers();}
+        async function deleteUser(u){if(!confirm('Удалить пользователя '+u.username+' и связанные данные?'))return;if(await adminRequest('/catalog/admin/users/'+encodeURIComponent(u.username),'DELETE')){loadUsers();loadRooms();loadPayments();}}
+        async function moderateRoom(code){let box=document.getElementById('moderation');if(!box){box=document.createElement('div');box.id='moderation';document.getElementById('rooms-list').after(box);}box.replaceChildren();const base='/rooms/rooms/'+encodeURIComponent(code);const title=document.createElement('h3');title.textContent='Модерация: '+code;box.append(title);for(const kind of ['chat','reactions','poll','members','sync-events']){const h=document.createElement('h4');h.textContent=kind;box.append(h);const r=await fetch(API+base+'/'+kind);if(!r.ok)continue;const data=await r.json();if(['poll','members','sync-events'].includes(kind)){const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);box.append(pre);continue;}for(const item of data){const row=document.createElement('div');row.className='list-item';const label=document.createElement('span');label.textContent=(item.email||item.user_id)+' | '+(item.message||item.emoji)+' | '+item.position_sec+' с';row.append(label);const path=base+'/'+kind+'/'+encodeURIComponent(item.id||item._id);if(kind==='chat'){const edit=document.createElement('button');edit.textContent='Изменить';edit.onclick=async()=>{const message=prompt('Сообщение',item.message);if(message!==null&&await adminRequest(path,'PUT',{message}))moderateRoom(code);};row.append(edit);}const del=document.createElement('button');del.textContent='Удалить';del.onclick=async()=>{if(confirm('Удалить запись?')&&await adminRequest(path,'DELETE'))moderateRoom(code);};row.append(del);box.append(row);}}}
+        async function giveSub(userId) {
+            const res = await fetch(`${API}/catalog/admin/users/${userId}/give_sub`, {
+                method: 'POST',
+                headers: { 'X-Admin-Token': adminToken }
+            });
+            if (res.ok) alert("Подписка выдана!");
+            else alert("Ошибка");
+        }
+
+        // Пытаемся загрузиться при старте
+        checkAuthAndLoad();
+    </script>
+</body>
+</html>

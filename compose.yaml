@@ -1,0 +1,73 @@
+services:
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  catalog:
+    build:
+      context: .
+      dockerfile: catalog_service/Dockerfile
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      ROOM_URL: http://rooms:8002
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on:
+      mongo: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8001/openapi.json')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  rooms:
+    build:
+      context: .
+      dockerfile: room_service/Dockerfile
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      CATALOG_URL: http://catalog:8001
+    ports: ["127.0.0.1:8002:8002"]
+    depends_on:
+      mongo: {condition: service_healthy}
+      catalog: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8002/openapi.json')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      CATALOG_URL: http://catalog:8001
+      ROOM_URL: http://rooms:8002
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      catalog: {condition: service_healthy}
+      rooms: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["127.0.0.1:8003:8003"]
+    depends_on:
+      gateway: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8003/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  mongo_data:
